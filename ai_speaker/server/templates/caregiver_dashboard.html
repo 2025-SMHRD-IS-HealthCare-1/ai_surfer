@@ -1,0 +1,754 @@
+s{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>보호자 대시보드</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body { background-color: #f5f7fb; }
+    .page-title { font-weight: 800; letter-spacing: -0.5px; }
+    .card-shadow { box-shadow: 0 4px 10px rgba(0,0,0,0.06); border-radius: 16px; }
+    .emoji-big { font-size: 2.4rem; line-height: 1; }
+    .emoji-mid { font-size: 1.6rem; line-height: 1; }
+
+    .summary-1line {
+      overflow: hidden; text-overflow: ellipsis;
+      display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+    }
+    .summary-2line {
+      overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+
+    .badge-soft { background: rgba(0,0,0,0.06); color: #333; }
+    .risk-badge-0 { background-color: #198754; }
+    .risk-badge-1 { background-color: #ffc107; color: #111; }
+    .risk-badge-2 { background-color: #dc3545; }
+    .mini-muted { font-size: 0.85rem; color: #6c757d; }
+    .table-fit { font-size: 0.92rem; }
+
+    /* 4구간 요약 카드 색상 */
+    .block-card { border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; background: #fff; }
+    .block-bg-stable  { background: #eef8f1; }
+    .block-bg-neutral { background: #f2f4f7; }
+    .block-bg-caution { background: #fff7e6; }
+    .block-bg-danger  { background: #ffecec; }
+    .block-bg-pain    { background: #f5ecff; }
+
+    .badge-stable  { background-color: #198754; }
+    .badge-neutral { background-color: #6c757d; }
+    .badge-caution { background-color: #ffc107; color: #111; }
+    .badge-danger  { background-color: #dc3545; }
+    .badge-pain    { background-color: #6f42c1; }
+
+    .block-title { font-weight: 700; }
+    .block-time  { font-size: 0.82rem; color: #6c757d; }
+    .nowrap { white-space: nowrap; }
+
+    /* ✅ 캡처 왼쪽 패널 스타일(상단 좌측 카드) */
+    .robot-panel {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    .robot-panel .panel-top {
+      padding: 18px 18px 10px 18px;
+    }
+    .robot-panel .panel-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 18px;
+      margin-top: 8px;
+    }
+    .panel-k {
+      font-size: 0.82rem;
+      color: #6c757d;
+      margin-bottom: 4px;
+    }
+    .panel-v {
+      font-weight: 700;
+      color: #111;
+    }
+    .status-good {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #198754;
+    }
+    .battery-warn {
+      font-weight: 800;
+      color: #dc3545;
+    }
+    .panel-actions {
+      padding: 14px 18px 18px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .btn-pill {
+      border-radius: 999px;
+      padding: 12px 14px;
+      font-weight: 800;
+    }
+    .btn-camera {
+      background: #fff;
+      border: 2px solid #ff8a3d;
+      color: #ff8a3d;
+    }
+    .btn-sos {
+      background: #ff8b8b;
+      border: 2px solid #ff8b8b;
+      color: #fff;
+    }
+    .panel-title {
+      font-weight: 900;
+      margin: 0;
+      letter-spacing: -0.3px;
+    }
+    .panel-subtitle {
+      color: #6c757d;
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container py-4">
+
+  <!-- 헤더 -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="page-title mb-1">보호자 대시보드</h1>
+      <div class="text-muted">
+        모니터링 대상: <strong>{{ patient_name }}</strong> (ID: {{ patient_id }})
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- 상단(✅ 2열로 재구성: 좌=로봇패널 / 우=4구간 요약) -->
+  <div class="row g-4 mb-4">
+
+    <!-- (LEFT TOP) 캡처의 왼쪽 패널 구성 -->
+    <div class="col-lg-6">
+      <div class="card card-shadow h-100">
+        <div class="card-body p-0">
+          <div class="robot-panel h-100">
+
+            <div class="panel-top">
+              <h5 class="panel-title">로봇 제어 대시보드</h5>
+              <div class="panel-subtitle">어르신 안전 케어 모니터링</div>
+
+              <div class="panel-meta">
+                <div>
+                  <div class="panel-k">오늘 날짜</div>
+                  <div class="panel-v" id="nowKstInCard">
+                    <!-- JS가 한국시간 날짜+시간을 실시간으로 넣음 -->
+                  </div>
+                </div>
+
+                <div>
+
+                  <div class="panel-k">사용자 이름</div>
+                  <div class="panel-v">{{ patient_name }}</div>
+                </div>
+
+                <div>
+                  <div class="panel-k">연결 상태</div>
+                  <!-- ✅ 동적 데이터가 아직 없으면 기본값 표시 -->
+                  <div class="status-good" id="connStatus">
+                    <span aria-hidden="true">📶</span><span>양호</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="panel-k">배터리</div>
+                  <!-- ✅ 동적 데이터가 아직 없으면 기본값 표시 -->
+                  <div class="panel-v"><span class="battery-warn" id="batteryPct">85%</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-actions">
+              <button type="button" class="btn btn-pill btn-camera" id="btnLiveCamera">
+                실시간 카메라
+              </button>
+              <button type="button" class="btn btn-pill btn-sos" id="btnSOS">
+                비상 버튼
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- (RIGHT TOP) 오늘 4구간 요약: 오른쪽 상단으로 이동 -->
+    <div class="col-lg-6">
+      <div class="card card-shadow h-100">
+        <div class="card-header bg-white border-0 d-flex align-items-center">
+          <div>
+            <h5 class="mb-0">오늘 감정 요약 (4구간)</h5>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row g-3" id="blockSummaryGrid"></div> 
+        </div>
+      </div>
+    </div>
+
+  <!-- 위험 -->
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="card card-shadow h-100">
+        <div class="card-header bg-white border-0">
+          <h5 class="mb-0">최근 1주 위험일</h5>
+        </div>
+
+        <div class="card-body table-responsive table-fit">
+          {% if risky_days %}
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>날짜</th><th>위험도</th><th>요약</th></tr>
+            </thead>
+            <tbody>
+              {% for r in risky_days %}
+              <tr>
+                <td>{{ r.date|date:"Y-m-d" }}</td>
+                <td>
+                  {% if r.max_risk_level == 2 %}<span class="badge risk-badge-2">위험</span>
+                  {% elif r.max_risk_level == 1 %}<span class="badge risk-badge-1">주의</span>
+                  {% else %}<span class="badge risk-badge-0">안정</span>{% endif %}
+                </td>
+                <td class="small summary-2line">{{ r.summary_text|default:"요약 없음" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+            <div class="text-muted small">최근 1주 위험 이벤트가 감지된 날이 없습니다.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최근 대화 요약 (원문 X) -->
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="card card-shadow h-100">
+        <div class="card-header">
+          <h5>최근 대화 요약</h5>
+        </div>
+
+        <div class="card-body table-responsive table-fit">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 22%">시간</th>
+                <th style="width: 12%">감정</th>
+                <th style="width: 12%">위험</th>
+                <th>요약</th>
+              </tr>
+            </thead>
+            <tbody id="utteranceTableBody">
+              <tr>
+                <td colspan="4" class="text-muted small">
+                  최근 대화 요약을 불러오는 중...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 일정 -->
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="card card-shadow">
+        <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-0">일정</h5>
+          </div>
+          <span class="badge badge-soft">Schedule</span>
+
+        </div>
+
+        <div class="card-body">
+
+          <!-- 등록 폼 -->
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+              <label class="form-label small">날짜</label>
+              <input type="date" id="schedule-date" class="form-control">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">시간</label>
+              <input type="time" id="schedule-time" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">유형</label>
+              <select id="schedule-type" class="form-select">
+                <option value="MEDICINE">약 복용</option>
+                <option value="HOSPITAL">병원 방문</option>
+                <option value="OTHER">기타</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">내용</label>
+              <input type="text" id="schedule-title" class="form-control" placeholder="예: 혈압약 복용">
+            </div>
+            <div class="col-12 text-end">
+              <button class="btn btn-primary btn-sm" id="btnCreateSchedule">일정 등록</button>
+            </div>
+          </div>
+
+          <!-- 목록 -->
+          <div class="table-responsive table-fit">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 22%">시간</th>
+                  <th style="width: 16%">유형</th>
+                  <th>내용</th>
+                  <th style="width: 22%">상태/작업</th>
+                </tr>
+              </thead>
+              <tbody id="scheduleTableBody">
+                <tr><td colspan="4" class="text-muted small">일정을 불러오는 중...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="toast-header">
+      <strong class="me-auto">알림</strong>
+      <small id="toastTime">now</small>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+    <div class="toast-body" id="toastBody">완료</div>
+  </div>
+</div>
+
+<!-- Bootstrap JS (toast 필요) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  const seniorId = {{ patient_id }};
+
+  // Toast
+  function showToast(msg) {
+    const toastEl = document.getElementById("liveToast");
+    document.getElementById("toastBody").textContent = msg;
+    document.getElementById("toastTime").textContent = new Date().toLocaleTimeString("ko-KR");
+    const t = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2000 });
+    t.show();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[s]));
+  }
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/`/g, "&#96;");
+  }
+
+  // "2026-01-06 16:26:00" -> "2026-01-06 16:26"
+  function normalizeTimeStr(s) {
+    if (!s) return "-";
+    const str = String(s).trim();
+    const parts = str.split(":");
+    if (parts.length >= 3) return parts.slice(0, 2).join(":");
+    return str;
+  }
+
+  function typeLabelOf(t) {
+    if (t === "MEDICINE") return "약 복용";
+    if (t === "HOSPITAL") return "병원 방문";
+    return "기타";
+  }
+
+  function blockMeta(block) {
+    const meta = {
+      "NIGHT":     { label: "야간", range: "21:00~02:59" },
+      "DAWN":      { label: "새벽", range: "03:00~06:59" },
+      "MORNING":   { label: "오전", range: "07:00~11:59" },
+      "AFTERNOON": { label: "오후", range: "12:00~20:59" },
+    };
+    return meta[block] || { label: block, range: "" };
+  }
+
+  function styleByBlock(b) {
+    const summary = (b.summary_text || "").replace(/\s/g, "");
+    const looksPain = summary.includes("통증") || summary.includes("아파") || summary.includes("아프");
+
+    if (looksPain) {
+      return { bgClass: "block-bg-pain", badgeClass: "badge-pain", badgeText: "통증", emoji: "🤕" };
+    }
+
+    const lvl = Number(b.max_risk_level || 0);
+    if (lvl >= 2) return { bgClass: "block-bg-danger",  badgeClass: "badge-danger",  badgeText: "위험", emoji: "😟" };
+    if (lvl >= 1) return { bgClass: "block-bg-caution", badgeClass: "badge-caution", badgeText: "주의", emoji: "😕" };
+
+    const total = Number(b.total_utterances || 0);
+    if (total === 0) return { bgClass: "block-bg-neutral", badgeClass: "badge-neutral", badgeText: "없음", emoji: "😐" };
+
+    return { bgClass: "block-bg-stable", badgeClass: "badge-stable", badgeText: "안정", emoji: "🙂" };
+  }
+
+  // (RIGHT TOP) 오늘 4구간 요약
+  async function loadBlockSummaryToday() {
+    try {
+      const resp = await fetch(`/api/caregiver/summary/today/?senior_id=${seniorId}`);
+      const data = await resp.json();
+
+      const grid = document.getElementById("blockSummaryGrid");
+      grid.innerHTML = "";
+
+      const blocks = data.blocks || [];
+      blocks.forEach(b => {
+        const meta = blockMeta(b.block);
+        const st = styleByBlock(b);
+
+        const summary = (b.summary_text || "").trim() || "요약 없음";
+        const total = (b.total_utterances ?? 0);
+
+        const col = document.createElement("div");
+        col.className = "col-6";
+        col.innerHTML = `
+          <div class="p-3 block-card ${st.bgClass} h-100">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="block-title">${meta.label} <span class="text-muted small">(${total}회)</span></div>
+                <div class="block-time">${meta.range}</div>
+                <div class="small mt-2 summary-2line">${escapeHtml(summary)}</div>
+              </div>
+              <div class="text-end">
+                <div class="emoji-mid">${st.emoji}</div>
+                <span class="badge ${st.badgeClass}">${st.badgeText}</span>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(col);
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // 일정: 목록
+  async function loadSchedules() {
+    const tbody = document.getElementById("scheduleTableBody");
+    try {
+      const r = await fetch(`/api/schedule/?patient_id=${seniorId}`);
+      const data = await r.json();
+
+      tbody.innerHTML = "";
+
+      if (!Array.isArray(data) || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-muted small">등록된 일정이 없습니다.</td></tr>`;
+        return;
+      }
+
+      data.forEach(s => {
+        const doneBadge = s.is_done
+          ? `<span class="badge bg-secondary">완료</span>`
+          : `<span class="badge bg-primary">대기</span>`;
+
+        const timeStr = normalizeTimeStr(s.time);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <span class="view">${escapeHtml(timeStr)}</span>
+            <input class="form-control form-control-sm edit d-none" type="text" value="${escapeAttr(timeStr)}">
+          </td>
+          <td>
+            <span class="view">${escapeHtml(typeLabelOf(s.type))}</span>
+            <select class="form-select form-select-sm edit d-none">
+              <option value="MEDICINE" ${s.type==="MEDICINE"?"selected":""}>약 복용</option>
+              <option value="HOSPITAL" ${s.type==="HOSPITAL"?"selected":""}>병원 방문</option>
+              <option value="OTHER" ${s.type==="OTHER"?"selected":""}>기타</option>
+            </select>
+          </td>
+          <td>
+            <span class="view">${escapeHtml(s.title || "")}</span>
+            <input class="form-control form-control-sm edit d-none" type="text" value="${escapeAttr(s.title || "")}">
+          </td>
+          <td class="text-end nowrap">
+            ${doneBadge}
+            <button class="btn btn-outline-secondary btn-sm ms-2 btn-edit" data-id="${s.id}">수정</button>
+            <button class="btn btn-primary btn-sm ms-1 btn-save d-none" data-id="${s.id}">저장</button>
+            <button class="btn btn-light btn-sm ms-1 btn-cancel d-none" data-id="${s.id}">취소</button>
+            <button class="btn btn-outline-danger btn-sm ms-1 btn-delete" data-id="${s.id}">삭제</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } catch (e) {
+      console.error(e);
+      tbody.innerHTML = `<tr><td colspan="4" class="text-danger small">일정 불러오기 실패</td></tr>`;
+    }
+  }
+
+  // 최근 대화 요약 로드 (원문 X)
+  async function loadRecentUtterances() {
+    const tbody = document.getElementById("utteranceTableBody");
+    if (!tbody) return;
+
+    try {
+      const r = await fetch(`/api/caregiver/utterances/recent/?senior_id=${seniorId}&limit=10`);
+      const data = await r.json();
+
+      tbody.innerHTML = "";
+
+      if (!data.items || data.items.length === 0) {
+        tbody.innerHTML =
+          `<tr><td colspan="4" class="text-muted small">최근 대화 요약이 없습니다.</td></tr>`;
+        return;
+      }
+
+      data.items.forEach(u => {
+        const risk =
+          u.risk_level >= 2 ? "⚠️ 위험" :
+          u.risk_level === 1 ? "주의" : "안정";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="small">${new Date(u.created_at).toLocaleString("ko-KR")}</td>
+          <td>${u.emotion_label}</td>
+          <td>${risk}</td>
+          <td class="summary-2line">${escapeHtml(u.user_summary || "")}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+    } catch (e) {
+      console.error(e);
+      tbody.innerHTML =
+        `<tr><td colspan="4" class="text-danger small">대화 요약 로드 실패</td></tr>`;
+    }
+  }
+
+  // 일정: 등록
+  async function createSchedule() {
+    const date = document.getElementById("schedule-date").value;
+    const time = document.getElementById("schedule-time").value;
+    const type = document.getElementById("schedule-type").value;
+    const title = document.getElementById("schedule-title").value.trim();
+
+    if (!date || !time || !title) {
+      showToast("날짜/시간/내용을 입력해주세요.");
+      return;
+    }
+
+    const payload = { patient_id: seniorId, title, type, time: `${date} ${time}` };
+
+    let resp;
+    try {
+      resp = await fetch("/api/schedule/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      console.error(e);
+      showToast("서버 연결 실패");
+      return;
+    }
+
+    if (!resp.ok) {
+      let msg = `등록 실패 (${resp.status})`;
+      try {
+        const err = await resp.json();
+        msg = err.message || msg;
+      } catch(e) {}
+      showToast(msg);
+      return;
+    }
+
+    document.getElementById("schedule-title").value = "";
+    showToast("일정이 등록되었습니다.");
+    await loadSchedules();
+  }
+
+  // 수정/삭제 API
+  async function updateSchedule(id, payload) {
+    const resp = await fetch("/api/schedule/", {
+      method: "PATCH",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ id, ...payload })
+    });
+    if (!resp.ok) {
+      let msg = `수정 실패 (${resp.status})`;
+      try {
+        const err = await resp.json();
+        msg = err.message || msg;
+      } catch(e) {}
+      throw new Error(msg);
+    }
+    return await resp.json();
+  }
+
+  async function deleteSchedule(id) {
+    const resp = await fetch("/api/schedule/", {
+      method: "DELETE",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ id })
+    });
+    if (!resp.ok) {
+      let msg = `삭제 실패 (${resp.status})`;
+      try {
+        const err = await resp.json();
+        msg = err.message || msg;
+      } catch(e) {}
+      throw new Error(msg);
+    }
+    return await resp.json();
+  }
+
+  function setRowEditMode(tr, on) {
+    tr.querySelectorAll(".view").forEach(el => el.classList.toggle("d-none", on));
+    tr.querySelectorAll(".edit").forEach(el => el.classList.toggle("d-none", !on));
+
+    tr.querySelector(".btn-edit").classList.toggle("d-none", on);
+    tr.querySelector(".btn-save").classList.toggle("d-none", !on);
+    tr.querySelector(".btn-cancel").classList.toggle("d-none", !on);
+  }
+
+  // 버튼 이벤트 위임
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+
+    // 상단 버튼(카메라/비상)
+    if (btn.id === "btnLiveCamera") {
+      showToast("실시간 카메라 기능은 연동 전입니다.");
+      return;
+    }
+    if (btn.id === "btnSOS") {
+      showToast("비상 버튼 기능은 연동 전입니다.");
+      return;
+    }
+
+    const id = btn.dataset.id;
+    if (!id) return;
+
+    const tr = btn.closest("tr");
+    if (!tr) return;
+
+    if (btn.classList.contains("btn-edit")) {
+      tr.dataset.origTime  = tr.querySelectorAll('input.edit[type="text"]')[0].value;
+      tr.dataset.origTitle = tr.querySelectorAll('input.edit[type="text"]')[1].value;
+      tr.dataset.origType  = tr.querySelector("select.edit").value;
+      setRowEditMode(tr, true);
+      return;
+    }
+
+    if (btn.classList.contains("btn-cancel")) {
+      tr.querySelectorAll('input.edit[type="text"]')[0].value = tr.dataset.origTime || "";
+      tr.querySelectorAll('input.edit[type="text"]')[1].value = tr.dataset.origTitle || "";
+      tr.querySelector("select.edit").value = tr.dataset.origType || "OTHER";
+      setRowEditMode(tr, false);
+      return;
+    }
+
+    if (btn.classList.contains("btn-save")) {
+      try {
+        const timeStr  = tr.querySelectorAll('input.edit[type="text"]')[0].value.trim();
+        const titleVal = tr.querySelectorAll('input.edit[type="text"]')[1].value.trim();
+        const typeVal  = tr.querySelector("select.edit").value;
+
+        if (!timeStr || !titleVal) {
+          showToast("시간/내용을 입력해주세요.");
+          return;
+        }
+
+        await updateSchedule(Number(id), { time: timeStr, title: titleVal, type: typeVal });
+        showToast("수정 완료");
+        await loadSchedules();
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    if (btn.classList.contains("btn-delete")) {
+      if (!confirm("정말 삭제할까요?")) return;
+      try {
+        await deleteSchedule(Number(id));
+        showToast("삭제 완료");
+        await loadSchedules();
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+  });
+
+  
+  // 오늘 날짜/시간 (KST): 로봇제어대시보드 카드 안(nowKstInCard)에 표시 + 일정 기본 날짜(schedule-date) 세팅
+  function ensureTodayLabels() {
+    const cardEl = document.getElementById("nowKstInCard");
+
+    // KST 기준 날짜/시간 만들기 (브라우저 시간대가 달라도 KST 고정)
+    const now = new Date();
+    const kst = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+
+    const yyyy = kst.getFullYear();
+    const mm = String(kst.getMonth() + 1).padStart(2, "0");
+    const dd = String(kst.getDate()).padStart(2, "0");
+    const hh = String(kst.getHours()).padStart(2, "0");
+    const mi = String(kst.getMinutes()).padStart(2, "0");
+    const ss = String(kst.getSeconds()).padStart(2, "0");
+
+    // 카드 안에 "YYYY년 MM월 DD일 HH:MM:SS" 표시
+    if (cardEl) {
+      cardEl.textContent = `${yyyy}년 ${mm}월 ${dd}일 ${hh}:${mi}:${ss}`;
+    }
+
+    // 일정 기본 날짜는 ISO(YYYY-MM-DD)로 세팅
+    const iso = `${yyyy}-${mm}-${dd}`;
+    const scheduleDateInput = document.getElementById("schedule-date");
+    if (scheduleDateInput && (!scheduleDateInput.value || scheduleDateInput.value.trim() === "")) {
+      scheduleDateInput.value = iso;
+    }
+  }
+
+  // 최초 로드
+  window.addEventListener("load", () => {
+    // 카드 안 KST 날짜+시간 표시 + 1초마다 갱신
+    ensureTodayLabels();
+    setInterval(ensureTodayLabels, 1000);
+
+    document.getElementById("btnCreateSchedule").addEventListener("click", createSchedule);
+
+    loadBlockSummaryToday();
+    loadSchedules();
+    loadRecentUtterances();
+
+    setInterval(loadBlockSummaryToday, 30000);
+    setInterval(loadSchedules, 30000);
+  });
+</script>
+
+</body>
+</html>

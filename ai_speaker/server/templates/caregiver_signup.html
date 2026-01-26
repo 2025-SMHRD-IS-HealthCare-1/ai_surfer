@@ -1,0 +1,64 @@
+<!-- templates/caregiver_signup.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>보호자 회원가입</title>
+    <style>
+        body { font-family:sans-serif; background:#f5f5f5; margin:0; }
+        .container {
+            max-width:420px; margin:80px auto; background:#fff;
+            padding:32px 28px; border-radius:12px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 { margin-top:0; margin-bottom:16px; font-size:22px; }
+        label { display:block; margin-bottom:4px; font-size:13px; }
+        input[type="text"], input[type="password"] {
+            width:100%; padding:8px 10px; margin-bottom:12px;
+            border:1px solid #ccc; border-radius:6px;
+        }
+        .btn-primary {
+            width:100%; padding:9px 0; border:none;
+            background:#16a34a; color:#fff; border-radius:6px;
+            font-size:14px; cursor:pointer;
+        }
+        .btn-primary:hover { background:#15803d; }
+        .error { color:#b91c1c; font-size:13px; margin-bottom:12px; }
+        .hint { font-size:12px; color:#777; margin-bottom:8px; }
+        a { font-size:13px; color:#2563eb; text-decoration:none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>보호자 회원가입</h1>
+    <p class="hint">
+        아이디는 <b>caregiver3, caregiver4 ...</b> 처럼 숫자를 붙여서 사용하시면<br>
+        자동으로 어르신3, 어르신4와 매핑됩니다.
+    </p>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <label for="id_username">아이디</label>
+        <input type="text" id="id_username" name="username"
+               value="{{ username|default:'' }}" required>
+
+        <label for="id_password1">비밀번호</label>
+        <input type="password" id="id_password1" name="password1" required>
+
+        <label for="id_password2">비밀번호 확인</label>
+        <input type="password" id="id_password2" name="password2" required>
+
+        <button type="submit" class="btn-primary">가입하기</button>
+    </form>
+
+    <p style="margin-top:12px;">
+        이미 계정이 있으신가요?
+        <a href="{% url 'caregiver_login' %}">로그인으로 돌아가기</a>
+    </p>
+</div>
+</body>
+</html>

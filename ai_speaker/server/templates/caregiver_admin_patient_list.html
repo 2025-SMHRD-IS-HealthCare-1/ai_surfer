@@ -1,0 +1,53 @@
+<!-- templates/caregiver_admin_patient_list.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>관리자 – 어르신 목록</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #f5f5f5; }
+        a.button {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid #888;
+            text-decoration: none;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <h1>관리자 – 어르신 목록</h1>
+    <p>현재 등록된 모든 어르신을 한눈에 보고, 각 어르신 대시보드로 이동할 수 있습니다.</p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>어르신 이름</th>
+            <th>오늘 대시보드</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for p in patients %}
+            <tr>
+                <td>{{ p.id }}</td>
+                <td>{{ p.name }}</td>
+                <td>
+                    <a class="button" href="/caregiver/dashboard/?patient_id={{ p.id }}">
+                        대시보드 보기
+                    </a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="3">등록된 어르신이 없습니다.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

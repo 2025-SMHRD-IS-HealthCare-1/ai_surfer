@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>말벗 AI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; text-align: center; }
+    .face { width: 220px; height: 220px; border-radius: 24px; object-fit: cover; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+    .btn { margin-top: 18px; font-size: 20px; padding: 14px 20px; border-radius: 14px; border: 0; width: 90%; max-width: 360px; }
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    .small { font-size: 14px; opacity: .75; margin-top: 10px; }
+    .log { margin-top: 16px; text-align: left; max-width: 420px; margin-left:auto; margin-right:auto; background:#f7f7f8; padding: 12px; border-radius: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h2>말벗 AI</h2>
+
+  <img class="face" id="face" src="https://placehold.co/400x400?text=%E2%98%BA" alt="face">
+
+  <div class="row">
+    <button class="btn" id="btnRec">🎤 말하기 시작</button>
+    <button class="btn" id="btnStop" disabled>⏹ 녹음 종료</button>
+  </div>
+
+  <div class="small" id="status">대기 중</div>
+  <div class="log" id="log"></div>
+
+  <script>
+    const VOICE_URL = "/api/voice-chat/";
+    const SENIOR_ID = "1"; // 필요하면 화면에서 선택하도록 바꿀 수 있음
+
+    const $ = (id) => document.getElementById(id);
+    const log = (s) => { $("log").textContent = (new Date().toLocaleTimeString()) + "  " + s + "\n" + $("log").textContent; };
+    const setStatus = (s) => { $("status").textContent = s; };
+
+    let mediaRecorder = null;
+    let chunks = [];
+
+    async function startRec() {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chunks = [];
+      mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+      mediaRecorder.onstop = async () => {
+        try {
+          setStatus("서버로 전송 중...");
+          const blob = new Blob(chunks, { type: "audio/webm" });
+
+          const fd = new FormData();
+          fd.append("audio", blob, "speech.webm");
+
+          // ✅ 서버/프론트 이름 불일치 방지: 둘 다 보냄
+          fd.append("senior_id", SENIOR_ID);
+          fd.append("patient_id", SENIOR_ID);
+
+          const res = await fetch(VOICE_URL, { method: "POST", body: fd });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+
+          const data = await res.json();
+          log("AI 응답 수신");
+
+          // ✅ 너 서버 응답 키(현재): user_text, reply_text, emotion_label, audio_url
+          const userText = data.user_text ?? data.text ?? "";
+          const aiText   = data.reply_text ?? data.answer ?? "";
+          const emo      = data.emotion_label ?? data.emotion ?? "";
+          const audioUrl = data.audio_url || data.tts_url || data.voice_url;
+
+          if (userText) log("USER: " + userText);
+          if (aiText)   log("AI: " + aiText);
+          if (emo)      log("EMO: " + emo);
+
+          if (!audioUrl) {
+            setStatus("응답은 받았지만 audio_url이 없습니다.");
+            return;
+          }
+
+          setStatus("TTS 재생 중...");
+          const audio = new Audio(audioUrl);
+          audio.onended = () => setStatus("대기 중");
+          await audio.play();
+
+        } catch (err) {
+          console.error(err);
+          setStatus("에러: " + err.message);
+          log("에러: " + err.message);
+        }
+      };
+
+      mediaRecorder.start();
+      setStatus("녹음 중...");
+      $("btnRec").disabled = true;
+      $("btnStop").disabled = false;
+      log("녹음 시작");
+    }
+
+    function stopRec() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        setStatus("녹음 종료");
+        $("btnRec").disabled = false;
+        $("btnStop").disabled = true;
+        log("녹음 종료");
+      }
+    }
+
+    $("btnRec").addEventListener("click", startRec);
+    $("btnStop").addEventListener("click", stopRec);
+  </script>
+</body>
+</html>

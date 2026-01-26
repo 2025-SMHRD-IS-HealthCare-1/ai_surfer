@@ -1,0 +1,88 @@
+<!-- templates/caregiver_login.html -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>보호자 / 관리자 로그인</title>
+    <style>
+        body { font-family: sans-serif; background:#f5f5f5; margin:0; }
+        .container {
+            max-width: 420px;
+            margin: 80px auto;
+            background:#fff;
+            padding: 32px 28px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 { margin-top:0; margin-bottom:16px; font-size:22px; }
+        .subtitle { color:#666; font-size:13px; margin-bottom:20px; }
+
+        label { display:block; margin-bottom:4px; font-size:13px; }
+        input[type="text"], input[type="password"] {
+            width:100%; padding:8px 10px; margin-bottom:12px;
+            border:1px solid #ccc; border-radius:6px;
+        }
+        .btn-primary {
+            width:100%; padding:9px 0; border:none;
+            background:#2563eb; color:#fff; border-radius:6px;
+            font-size:14px; cursor:pointer;
+        }
+        .btn-primary:hover { background:#1d4ed8; }
+
+        .error { color:#b91c1c; font-size:13px; margin-bottom:12px; }
+
+        .bottom-links {
+            margin-top:18px;
+            display:flex;
+            justify-content:space-between;
+            font-size:13px;
+        }
+        .link-btn {
+            text-decoration:none;
+            color:#2563eb;
+        }
+        .hint {
+            margin-top:14px;
+            font-size:12px;
+            color:#777;
+            line-height:1.4;
+        }
+        .hint b { color:#111; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>보호자 / 관리자 로그인</h1>
+    <p class="subtitle">
+        보호자는 <b>caregiver1, caregiver2, ...</b> 계정으로 로그인하면<br>
+        각자 담당 어르신의 대시보드를 볼 수 있습니다.
+    </p>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <label for="id_username">아이디</label>
+        <input type="text" id="id_username" name="username"
+               value="{{ username|default:'' }}" required>
+
+        <label for="id_password">비밀번호</label>
+        <input type="password" id="id_password" name="password" required>
+
+        <button type="submit" class="btn-primary">로그인</button>
+    </form>
+
+    <div class="bottom-links">
+        <a href="{% url 'caregiver_signup' %}" class="link-btn">회원가입</a>
+        <!-- 관리자 안내 (별도 URL 필요 없음, admin으로 로그인하면 자동 분기) -->
+        <span class="hint">
+            관리자이신가요?<br>
+            <b>admin</b> 계정으로 로그인하시면<br>
+            어르신 목록(관리자 페이지)로 이동합니다.
+        </span>
+    </div>
+</div>
+</body>
+</html>
